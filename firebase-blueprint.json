@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered portal user profile and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "CITIZEN",
+            "SUPER_ADMIN",
+            "WEBSITE_ADMIN",
+            "CONTENT_MANAGER",
+            "SERVICE_MANAGER",
+            "PROJECT_MANAGER",
+            "AI_MANAGER",
+            "APPLICATION_REVIEWER"
+          ]
+        },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "phone": { "type": "string", "maxLength": 32 },
+        "district": { "type": "string", "maxLength": 64 },
+        "organization": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "WebsiteSettings": {
+      "title": "WebsiteSettings",
+      "description": "Global website configuration, developer credit, contact info, and AI assistant settings.",
+      "type": "object",
+      "properties": {
+        "siteNameBn": { "type": "string", "maxLength": 160 },
+        "siteNameEn": { "type": "string", "maxLength": 160 },
+        "taglineBn": { "type": "string", "maxLength": 240 },
+        "taglineEn": { "type": "string", "maxLength": 240 },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "maintenanceMode": { "type": "boolean" },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "contactAddressBn": { "type": "string", "maxLength": 300 },
+        "contactAddressEn": { "type": "string", "maxLength": 300 },
+        "developerName": { "type": "string", "maxLength": 120 },
+        "agencyName": { "type": "string", "maxLength": 120 },
+        "developerDescriptionBn": { "type": "string", "maxLength": 600 },
+        "developerDescriptionEn": { "type": "string", "maxLength": 600 },
+        "websiteCreationDate": { "type": "string", "maxLength": 40 },
+        "portfolioUrl": { "type": "string", "maxLength": 300 },
+        "developerContact": { "type": "string", "maxLength": 160 },
+        "footerCreditBn": { "type": "string", "maxLength": 300 },
+        "footerCreditEn": { "type": "string", "maxLength": 300 },
+        "aiEnabled": { "type": "boolean" },
+        "aiNameBn": { "type": "string", "maxLength": 120 },
+        "aiNameEn": { "type": "string", "maxLength": 120 },
+        "aiWelcomeBn": { "type": "string", "maxLength": 500 },
+        "aiWelcomeEn": { "type": "string", "maxLength": 500 },
+        "aiInstructions": { "type": "string", "maxLength": 2000 },
+        "aiResponseLength": { "type": "string", "enum": ["concise", "balanced", "detailed"] },
+        "aiHistoryEnabled": { "type": "boolean" },
+        "aiVoiceEnabled": { "type": "boolean" },
+        "aiDailyLimit": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["siteNameBn", "siteNameEn", "developerName", "agencyName", "aiEnabled", "updatedAt"]
+    },
+    "DigitalService": {
+      "title": "DigitalService",
+      "description": "Configurable E-Service catalog entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 100 },
+        "titleBn": { "type": "string", "maxLength": 180 },
+        "titleEn": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 64 },
+        "descriptionBn": { "type": "string", "maxLength": 1200 },
+        "descriptionEn": { "type": "string", "maxLength": 1200 },
+        "eligibilityBn": { "type": "string", "maxLength": 800 },
+        "eligibilityEn": { "type": "string", "maxLength": 800 },
+        "requiredDocs": { "type": "array" },
+        "serviceMode": { "type": "string", "enum": ["simulated", "informational"] },
+        "isPublished": { "type": "boolean" },
+        "acceptingApplications": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleBn", "titleEn", "category", "serviceMode", "isPublished", "acceptingApplications", "createdAt", "updatedAt"]
+    },
+    "ServiceApplication": {
+      "title": "ServiceApplication",
+      "description": "Citizen e-service application, complaint, or RTI request.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "serviceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "serviceTitleBn": { "type": "string", "maxLength": 180 },
+        "serviceTitleEn": { "type": "string", "maxLength": 180 },
+        "applicantUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "maxLength": 120 },
+        "applicantEmail": { "type": "string", "maxLength": 160 },
+        "applicantPhone": { "type": "string", "maxLength": 32 },
+        "district": { "type": "string", "maxLength": 64 },
+        "organization": { "type": "string", "maxLength": 140 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "attachmentName": { "type": "string", "maxLength": 180 },
+        "status": { "type": "string", "enum": ["submitted", "under_review", "info_requested", "approved", "rejected"] },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingCode", "serviceId", "serviceTitleBn", "serviceTitleEn", "applicantUid", "applicantName", "applicantEmail", "district", "summary", "status", "createdAt", "updatedAt"]
+    },
+    "IctProject": {
+      "title": "IctProject",
+      "description": "ICT Division project monitoring record.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "maxLength": 200 },
+        "titleEn": { "type": "string", "maxLength": 200 },
+        "descriptionBn": { "type": "string", "maxLength": 1600 },
+        "descriptionEn": { "type": "string", "maxLength": 1600 },
+        "organizationBn": { "type": "string", "maxLength": 180 },
+        "organizationEn": { "type": "string", "maxLength": 180 },
+        "directorLabel": { "type": "string", "maxLength": 120 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "completionDate": { "type": "string", "maxLength": 32 },
+        "budgetLabel": { "type": "string", "maxLength": 80 },
+        "progress": { "type": "number" },
+        "status": { "type": "string", "enum": ["ongoing", "completed", "planned"] },
+        "district": { "type": "string", "maxLength": 64 },
+        "isDemo": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "status", "progress", "isPublished", "createdAt", "updatedAt"]
+    },
+    "NewsNotice": {
+      "title": "NewsNotice",
+      "description": "News, official notice, circular, tender, press release, event, or publication.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["news", "notice", "order", "recruitment", "tender", "press", "event", "publication", "policy"] },
+        "titleBn": { "type": "string", "maxLength": 220 },
+        "titleEn": { "type": "string", "maxLength": 220 },
+        "summaryBn": { "type": "string", "maxLength": 1500 },
+        "summaryEn": { "type": "string", "maxLength": 1500 },
+        "publishDate": { "type": "string", "maxLength": 32 },
+        "referenceCode": { "type": "string", "maxLength": 80 },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "titleBn", "titleEn", "publishDate", "isPublished", "createdAt", "updatedAt"]
+    },
+    "StartupEntry": {
+      "title": "StartupEntry",
+      "description": "Startup directory showcase record.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 140 },
+        "sectorBn": { "type": "string", "maxLength": 100 },
+        "sectorEn": { "type": "string", "maxLength": 100 },
+        "stage": { "type": "string", "maxLength": 60 },
+        "district": { "type": "string", "maxLength": 64 },
+        "descriptionBn": { "type": "string", "maxLength": 800 },
+        "descriptionEn": { "type": "string", "maxLength": 800 },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sectorBn", "sectorEn", "stage", "district", "isPublished", "createdAt", "updatedAt"]
+    },
+    "TrainingProgram": {
+      "title": "TrainingProgram",
+      "description": "Education, scholarship, fellowship, or training resource.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["course", "scholarship", "fellowship", "internship", "hackathon", "webinar"] },
+        "titleBn": { "type": "string", "maxLength": 180 },
+        "titleEn": { "type": "string", "maxLength": 180 },
+        "provider": { "type": "string", "maxLength": 120 },
+        "duration": { "type": "string", "maxLength": 60 },
+        "deadline": { "type": "string", "maxLength": 40 },
+        "descriptionBn": { "type": "string", "maxLength": 800 },
+        "descriptionEn": { "type": "string", "maxLength": 800 },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "titleBn", "titleEn", "isPublished", "createdAt", "updatedAt"]
+    },
+    "AiKnowledgeItem": {
+      "title": "AiKnowledgeItem",
+      "description": "Approved RAG knowledge base article for the Bangladesh ICT AI Assistant.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 64 },
+        "contentBn": { "type": "string", "maxLength": 3000 },
+        "contentEn": { "type": "string", "maxLength": 3000 },
+        "sourceLabel": { "type": "string", "maxLength": 180 },
+        "sourceUrl": { "type": "string", "maxLength": 300 },
+        "isApproved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "contentBn", "contentEn", "isApproved", "createdAt", "updatedAt"]
+    },
+    "AiConversationLog": {
+      "title": "AiConversationLog",
+      "description": "Logged AI question and feedback record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "question": { "type": "string", "maxLength": 600 },
+        "answerSnippet": { "type": "string", "maxLength": 600 },
+        "language": { "type": "string", "enum": ["bn", "en"] },
+        "helpful": { "type": "string", "enum": ["none", "up", "down"] },
+        "unanswered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "question", "language", "helpful", "unanswered", "createdAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "User status notification.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleBn": { "type": "string", "maxLength": 180 },
+        "titleEn": { "type": "string", "maxLength": 180 },
+        "messageBn": { "type": "string", "maxLength": 500 },
+        "messageEn": { "type": "string", "maxLength": 500 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "titleBn", "titleEn", "messageBn", "messageEn", "read", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetCollection": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetCollection", "targetId", "createdAt"]
+    },
+    "UploadedDocument": {
+      "title": "UploadedDocument",
+      "description": "Download center and document metadata.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "maxLength": 200 },
+        "titleEn": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 64 },
+        "fileType": { "type": "string", "maxLength": 24 },
+        "fileSizeLabel": { "type": "string", "maxLength": 32 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "uploadedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "category", "fileType", "uploadedByUid", "isPublic", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and RBAC roles."
+    },
+    "/websiteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/WebsiteSettings" },
+      "description": "Global website, developer credit, and AI settings."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/DigitalService" },
+      "description": "Configurable E-Service catalog."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ServiceApplication" },
+      "description": "Citizen e-service applications and tracking records."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/IctProject" },
+      "description": "ICT Division projects."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsNotice" },
+      "description": "News, notices, circulars, tenders, and publications."
+    },
+    "/startups/{startupId}": {
+      "schema": { "$ref": "#/entities/StartupEntry" },
+      "description": "Startup ecosystem directory."
+    },
+    "/trainingPrograms/{programId}": {
+      "schema": { "$ref": "#/entities/TrainingProgram" },
+      "description": "Youth learning, scholarships, fellowships, and hackathons."
+    },
+    "/aiKnowledgeBase/{docId}": {
+      "schema": { "$ref": "#/entities/AiKnowledgeItem" },
+      "description": "Approved AI RAG knowledge sources."
+    },
+    "/aiConversations/{convId}": {
+      "schema": { "$ref": "#/entities/AiConversationLog" },
+      "description": "User AI queries and feedback."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "User notifications."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit logs."
+    },
+    "/uploadedDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/UploadedDocument" },
+      "description": "Document repository metadata."
+    }
+  }
+}

@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isStaff() {
+      return request.auth != null && request.auth.token.email_verified == true && (
+        request.auth.token.email == 'asbcompany24@gmail.com' ||
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != 'CITIZEN')
+      );
+    }
+
+    match /users/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isStaff());
+      allow create: if userId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true
+        && request.resource.data.uid == request.auth.uid && userId == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time
+        && (request.resource.data.role == 'CITIZEN' || (request.auth.token.email == 'asbcompany24@gmail.com' && request.resource.data.role == 'SUPER_ADMIN'));
+      allow update: if userId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true
+        && request.resource.data.uid == resource.data.uid && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (
+          request.auth.token.email == 'asbcompany24@gmail.com' ||
+          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN') ||
+          (request.auth.uid == userId && request.resource.data.role == resource.data.role && request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'phone', 'district', 'organization', 'updatedAt']))
+        );
+    }
+
+    match /websiteSettings/{settingId} {
+      allow get: if settingId.size() <= 128;
+      allow write: if settingId.size() <= 128 && isStaff() && request.resource.data.updatedAt == request.time;
+    }
+
+    match /{col}/{docId} {
+      allow read: if col in ['services', 'projects', 'news', 'startups', 'trainingPrograms', 'aiKnowledgeBase']
+        && (resource.data.isPublished == true || resource.data.isApproved == true || isStaff());
+      allow write: if col in ['services', 'projects', 'news', 'startups', 'trainingPrograms', 'aiKnowledgeBase']
+        && docId.size() <= 128 && isStaff() && request.resource.data.updatedAt == request.time;
+    }
+
+    match /uploadedDocuments/{docId} {
+      allow read: if resource.data.isPublic == true || (request.auth != null && resource.data.uploadedByUid == request.auth.uid) || isStaff();
+      allow create: if docId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true && request.resource.data.uploadedByUid == request.auth.uid && (request.resource.data.isPublic == false || isStaff()) && request.resource.data.createdAt == request.time;
+      allow update: if docId.size() <= 128 && isStaff();
+      allow delete: if docId.size() <= 128 && ((request.auth != null && resource.data.uploadedByUid == request.auth.uid) || isStaff());
+    }
+
+    match /applications/{applicationId} {
+      allow read: if request.auth != null && (resource.data.applicantUid == request.auth.uid || isStaff());
+      allow create: if applicationId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true
+        && request.resource.data.applicantUid == request.auth.uid && request.resource.data.status == 'submitted'
+        && request.resource.data.summary is string && request.resource.data.summary.size() >= 10 && request.resource.data.summary.size() <= 2000
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if applicationId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true
+        && request.resource.data.applicantUid == resource.data.applicantUid
+        && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ['submitted', 'under_review', 'info_requested', 'approved', 'rejected']
+        && (
+          isStaff() ||
+          (request.auth.uid == resource.data.applicantUid && !(resource.data.status in ['approved', 'rejected']) && request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applicantPhone', 'organization', 'summary', 'attachmentName', 'updatedAt']))
+        );
+      allow delete: if applicationId.size() <= 128 && isStaff();
+    }
+
+    match /aiConversations/{convId} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isStaff());
+      allow create: if convId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true && request.resource.data.uid == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow update: if convId.size() <= 128 && request.auth != null && request.auth.uid == resource.data.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpful']);
+    }
+
+    match /notifications/{notifId} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isStaff());
+      allow create: if notifId.size() <= 128 && isStaff() && request.resource.data.createdAt == request.time;
+      allow update: if notifId.size() <= 128 && request.auth != null && request.auth.uid == resource.data.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isStaff();
+      allow create: if logId.size() <= 128 && isStaff() && request.resource.data.actorUid == request.auth.uid && request.resource.data.createdAt == request.time;
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "ICT Division Bangladesh – National ICT Digital Gateway",
+  "description": "Independent bilingual demonstration prototype for the National ICT Digital Gateway connecting citizens, students, startups, IT industry, e-services, and AI assistance. Developed by Safiul Islam (SAFIX Digital Agency).",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
