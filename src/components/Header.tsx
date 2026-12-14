@@ -4,12 +4,10 @@ import {
   Contrast,
   Globe,
   LayoutDashboard,
-  LogIn,
   LogOut,
   Menu,
   Moon,
   Search,
-  Shield,
   Sun,
   Type,
   X,
@@ -30,8 +28,6 @@ export function Header() {
     isAuthenticated,
     user,
     userProfile,
-    isStaff,
-    signInWithGoogle,
     signOutUser,
     globalSearch,
     setGlobalSearch,
@@ -44,7 +40,6 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);
-  const [loginModalOpen, setLoginModalOpen] = useState(false);
   const a11yMenuRef = useRef<HTMLDivElement>(null);
 
   const bn = language === 'bn';
@@ -58,7 +53,6 @@ export function Header() {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setSearchOpen(false);
-      setLoginModalOpen(false);
       setA11yOpen(false);
       setOpenDropdown(null);
       setMobileMenuOpen(false);
@@ -372,51 +366,21 @@ export function Header() {
             )}
           </div>
 
-          {/* Primary Action: Auth / Dashboard / Admin */}
-          {!isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => {
-                setA11yOpen(false);
-                setOpenDropdown(null);
-                setMobileMenuOpen(false);
-                setLoginModalOpen(true);
-              }}
-              className="px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-white bg-[#006A4E] hover:bg-[#00553E] rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>{bn ? 'লগইন' : 'Sign In'}</span>
-            </button>
-          ) : (
+          {/* Citizen Dashboard & Sign Out when signed in */}
+          {isAuthenticated && user && (
             <div className="flex items-center gap-1 sm:gap-1.5">
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => handleNav('dashboard')}
-                  className={`px-2 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                    route === 'dashboard'
-                      ? 'bg-[#006A4E] text-white'
-                      : 'bg-[#DCEFE5] dark:bg-emerald-950 text-[#006A4E] dark:text-emerald-300 hover:bg-[#c8e6d5]'
-                  }`}
-                >
-                  <LayoutDashboard className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{bn ? 'ড্যাশবোর্ড' : 'Dashboard'}</span>
-                </button>
-              )}
-              {isStaff && (
-                <button
-                  type="button"
-                  onClick={() => handleNav('admin')}
-                  className={`px-2 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                    route === 'admin'
-                      ? 'bg-[#102A43] text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-[#102A43] dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <Shield className="w-3.5 h-3.5 text-[#D62828]" />
-                  <span className="hidden sm:inline">{bn ? 'অ্যাডমিন' : 'Admin'}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => handleNav('dashboard')}
+                className={`px-2 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  route === 'dashboard'
+                    ? 'bg-[#006A4E] text-white'
+                    : 'bg-[#DCEFE5] dark:bg-emerald-950 text-[#006A4E] dark:text-emerald-300 hover:bg-[#c8e6d5]'
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{bn ? 'ড্যাশবোর্ড' : 'Dashboard'}</span>
+              </button>
               <button
                 type="button"
                 onClick={signOutUser}
@@ -533,50 +497,6 @@ export function Header() {
         </div>
       )}
 
-      {/* Citizen Sign-In Modal */}
-      {loginModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4"
-          onClick={() => setLoginModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#102A43] dark:text-white">
-                  {bn ? 'নাগরিক পোর্টাল লগইন' : 'Citizen Portal Sign In'}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {bn
-                    ? 'ই-সেবা আবেদন, ট্র্যাকিং ও ব্যক্তিগত ড্যাশবোর্ডের জন্য গুগল অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।'
-                    : 'Sign in with your Google account to manage e-service applications and tracking.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setLoginModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={async () => {
-                setLoginModalOpen(false);
-                await signInWithGoogle();
-              }}
-              className="w-full py-2.5 rounded-lg bg-[#006A4E] hover:bg-[#00553E] text-white text-sm font-semibold flex items-center justify-center gap-2"
-            >
-              <LogIn className="w-4 h-4" />
-              {bn ? 'গুগল অ্যাকাউন্ট দিয়ে সাইন-ইন' : 'Sign In with Google'}
-            </button>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
