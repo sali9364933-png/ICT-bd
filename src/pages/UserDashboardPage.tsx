@@ -750,7 +750,7 @@ export function UserDashboardPage() {
             </button>
           </form>
 
-          <div className="lg:col-span-2 space-y-3">
+          <div className="lg:col-span-2 min-w-0 space-y-3">
             {personalDocs.length === 0 ? (
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 {bn ? 'এখনো কোনো ব্যক্তিগত নথি রেকর্ড যোগ করা হয়নি।' : 'No personal document records added yet.'}

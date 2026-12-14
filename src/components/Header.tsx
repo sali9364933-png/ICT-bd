@@ -146,20 +146,20 @@ export function Header() {
   return (
     <header className="print:hidden sticky top-0 z-40 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
       {/* Main 3-Zone Top Bar */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
         {/* Zone 1: Brand Wordmark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#006A4E] rounded-md"
+          className="flex items-center gap-2 sm:gap-2.5 text-left min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#006A4E] rounded-md"
         >
           <img
             src="/assets/aistudio/IMG_c172168c-bbd2-48da-b9b0-da804254544c_48cf986b.png"
             alt={bn ? 'বাংলাদেশ প্রতীক (প্রোটোটাইপ রেফারেন্স)' : 'Bangladesh Emblem (Prototype Reference)'}
-            className="h-9 w-9 object-contain shrink-0"
+            className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0"
             referrerPolicy="no-referrer"
           />
-          <span className="text-base sm:text-lg font-bold tracking-tight text-[#102A43] dark:text-white whitespace-nowrap">
+          <span className="text-sm sm:text-lg font-bold tracking-tight text-[#102A43] dark:text-white truncate">
             {bn ? 'ICT ডিজিটাল গেটওয়ে' : 'ICT Digital Gateway'}
           </span>
         </button>
@@ -291,7 +291,7 @@ export function Header() {
         </nav>
 
         {/* Zone 3: Utilities + Primary Action */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -301,7 +301,7 @@ export function Header() {
               setSearchOpen(true);
             }}
             aria-label={bn ? 'অনুসন্ধান' : 'Search'}
-            className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 sm:p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -310,7 +310,7 @@ export function Header() {
             type="button"
             onClick={toggleLanguage}
             aria-label={bn ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-            className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
+            className="px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
           >
             <Globe className="w-3.5 h-3.5 text-[#006A4E] dark:text-emerald-400" />
             <span>{bn ? 'EN' : 'বাংলা'}</span>
@@ -332,7 +332,7 @@ export function Header() {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             {a11yOpen && (
-              <div className="absolute right-0 top-full mt-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-3 z-50 space-y-2">
+              <div className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-3 z-50 space-y-2">
                 <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 pb-1 border-b border-slate-100 dark:border-slate-800">
                   {bn ? 'প্রদর্শন ও অ্যাক্সেসিবিলিটি' : 'Display & Accessibility'}
                 </div>
@@ -392,18 +392,18 @@ export function Header() {
                 setLoginError('');
                 setLoginModalOpen(true);
               }}
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-[#006A4E] hover:bg-[#00553E] rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
+              className="px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-white bg-[#006A4E] hover:bg-[#00553E] rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>{bn ? 'লগইন' : 'Sign In'}</span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5">
               {user && (
                 <button
                   type="button"
                   onClick={() => handleNav('dashboard')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  className={`px-2 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                     route === 'dashboard'
                       ? 'bg-[#006A4E] text-white'
                       : 'bg-[#DCEFE5] dark:bg-emerald-950 text-[#006A4E] dark:text-emerald-300 hover:bg-[#c8e6d5]'
@@ -417,7 +417,7 @@ export function Header() {
                 <button
                   type="button"
                   onClick={() => handleNav('admin')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  className={`px-2 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                     route === 'admin'
                       ? 'bg-[#102A43] text-white'
                       : 'bg-slate-100 dark:bg-slate-800 text-[#102A43] dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -432,7 +432,7 @@ export function Header() {
                 onClick={signOutUser}
                 title={userProfile?.email || userProfile?.displayName || 'Sign Out'}
                 aria-label={bn ? 'লগআউট' : 'Sign Out'}
-                className="p-2 rounded-lg text-slate-500 hover:text-[#D62828] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 sm:p-2 rounded-lg text-slate-500 hover:text-[#D62828] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
               </button>

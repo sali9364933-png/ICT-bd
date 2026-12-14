@@ -85,7 +85,7 @@ export function AboutPage() {
       {tab === 'overview' && (
         <div className="space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
+            <div className="lg:col-span-7 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
               <div>
                 <h2 className="text-xl font-bold text-[#102A43] dark:text-white mb-2">
                   {bn ? 'পটভূমি ও ইতিহাস' : 'Introduction & Background'}
@@ -120,7 +120,7 @@ export function AboutPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4">
+            <div className="lg:col-span-5 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4">
               <h2 className="text-xl font-bold text-[#102A43] dark:text-white">
                 {bn ? 'মূল দায়িত্বসমূহ' : 'Main Responsibilities'}
               </h2>

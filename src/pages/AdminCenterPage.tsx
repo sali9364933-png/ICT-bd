@@ -356,7 +356,7 @@ export function AdminCenterPage() {
     const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
     return (
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+        <div className="flex items-center gap-2 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px]">
           <button
             type="button"
             onClick={() => {
@@ -377,7 +377,7 @@ export function AdminCenterPage() {
             />
             <span>{bn ? 'সব নির্বাচন' : 'Select All'}</span>
           </button>
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -845,7 +845,7 @@ export function AdminCenterPage() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
                   <div className="flex items-center justify-between mb-3">
                     <h2 className="text-sm font-bold text-[#102A43] dark:text-white">
                       {bn ? 'আবেদনের অবস্থা বিভাজন (লাইভ)' : 'Application Status Breakdown (Live)'}
@@ -873,7 +873,7 @@ export function AdminCenterPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
                   <div className="flex items-center justify-between mb-3">
                     <h2 className="text-sm font-bold text-[#102A43] dark:text-white">
                       {bn ? 'বার্ষিক আইসিটি প্রবৃদ্ধি সূচক' : 'Annual ICT Growth Metrics'}
@@ -1355,7 +1355,7 @@ export function AdminCenterPage() {
                     </button>
                   </form>
 
-                  <div className="lg:col-span-2 space-y-2.5">
+                  <div className="lg:col-span-2 min-w-0 space-y-2.5">
                     {(() => {
                       const q = listSearch.trim().toLowerCase();
                       const filtered = news.filter(
@@ -1540,7 +1540,7 @@ export function AdminCenterPage() {
                       {startupDraft.id ? (bn ? 'পরিবর্তন সেভ করুন' : 'Save Changes') : bn ? 'স্টার্টআপ সংরক্ষণ' : 'Save Startup'}
                     </button>
                   </form>
-                  <div className="lg:col-span-2 space-y-2.5">
+                  <div className="lg:col-span-2 min-w-0 space-y-2.5">
                     {(() => {
                       const q = listSearch.trim().toLowerCase();
                       const filtered = startups.filter(
@@ -1728,7 +1728,7 @@ export function AdminCenterPage() {
                       {trainingDraft.id ? (bn ? 'পরিবর্তন সেভ করুন' : 'Save Changes') : bn ? 'প্রোগ্রাম সংরক্ষণ' : 'Save Program'}
                     </button>
                   </form>
-                  <div className="lg:col-span-2 space-y-2.5">
+                  <div className="lg:col-span-2 min-w-0 space-y-2.5">
                     {(() => {
                       const q = listSearch.trim().toLowerCase();
                       const filtered = trainingPrograms.filter(
@@ -1988,7 +1988,7 @@ export function AdminCenterPage() {
                       {docDraft.id ? (bn ? 'পরিবর্তন সেভ করুন' : 'Save Changes') : bn ? 'নথি সংরক্ষণ ও প্রকাশ' : 'Save Document'}
                     </button>
                   </form>
-                  <div className="lg:col-span-2 space-y-2.5">
+                  <div className="lg:col-span-2 min-w-0 space-y-2.5">
                     {(() => {
                       const q = listSearch.trim().toLowerCase();
                       const filtered = documents.filter(
@@ -2593,7 +2593,7 @@ export function AdminCenterPage() {
                     </button>
                   </form>
 
-                  <div className="lg:col-span-2 space-y-2.5">
+                  <div className="lg:col-span-2 min-w-0 space-y-2.5">
                     {(() => {
                       const q = listSearch.trim().toLowerCase();
                       const filtered = services.filter(
@@ -2831,7 +2831,7 @@ export function AdminCenterPage() {
                 </button>
               </form>
 
-              <div className="lg:col-span-2 space-y-2.5">
+              <div className="lg:col-span-2 min-w-0 space-y-2.5">
                 {(() => {
                   const q = listSearch.trim().toLowerCase();
                   const filtered = projects.filter(
@@ -3045,7 +3045,7 @@ export function AdminCenterPage() {
                     </button>
                   </form>
 
-                  <div className="lg:col-span-2 space-y-2.5">
+                  <div className="lg:col-span-2 min-w-0 space-y-2.5">
                     {(() => {
                       const q = listSearch.trim().toLowerCase();
                       const filtered = knowledgeBase.filter(
@@ -3367,11 +3367,11 @@ export function AdminCenterPage() {
 
                 {lastCreatedAdminInfo && (
                   <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/30 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div className="text-xs text-emerald-900 dark:text-emerald-200 space-y-0.5">
+                    <div className="text-xs text-emerald-900 dark:text-emerald-200 space-y-0.5 min-w-0 break-words">
                       <p className="font-bold">
                         {bn ? 'নতুন অ্যাডমিন অ্যাকাউন্ট তৈরি হয়েছে!' : 'New admin account created!'}
                       </p>
-                      <p>
+                      <p className="break-all">
                         {bn ? 'ইউজারনেম:' : 'Username:'}{' '}
                         <code className="font-mono font-semibold">{lastCreatedAdminInfo.username}</code> ·{' '}
                         {bn ? 'পাসওয়ার্ড:' : 'Password:'}{' '}
@@ -3534,7 +3534,7 @@ export function AdminCenterPage() {
                       {bn ? 'পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *' : 'Password (min 8 chars) *'}
                     </label>
                     <div className="flex gap-1.5">
-                      <div className="relative flex-1">
+                      <div className="relative flex-1 min-w-0">
                         <input
                           type={showNewAdminPassword ? 'text' : 'password'}
                           name="new_admin_password"
@@ -3647,7 +3647,7 @@ export function AdminCenterPage() {
                             <tr key={adm.uid}>
                               <td className="py-2.5 pr-3">
                                 <div className="font-semibold text-[#102A43] dark:text-white">{adm.displayName}</div>
-                                <div className="text-[11px] text-slate-500">
+                                <div className="text-[11px] text-slate-500 break-all">
                                   @{adm.username} · {adm.email}
                                 </div>
                               </td>

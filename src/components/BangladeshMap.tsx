@@ -38,10 +38,10 @@ export function BangladeshMap() {
       {/* Interactive 3D Scene / 2D Vector Map of Bangladesh */}
       <div
         ref={mapCardRef}
-        className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between"
+        className="lg:col-span-7 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col justify-between"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-lg font-bold text-[#102A43] dark:text-white">
               {bn ? 'বাংলাদেশ ICT উন্নয়ন মানচিত্র (৮ বিভাগ ও পার্ক হাব)' : 'Bangladesh ICT Development Map (8 Divisions & Tech Hubs)'}
             </h3>
@@ -243,7 +243,7 @@ export function BangladeshMap() {
       </div>
 
       {/* Selected Division Details + Quick Selector */}
-      <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-6">
+      <div className="lg:col-span-5 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-6">
         <div>
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
             {bn ? 'বিভাগ / জেলা নির্বাচন করুন' : 'Select Division / District'}

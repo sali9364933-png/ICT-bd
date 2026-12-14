@@ -131,7 +131,7 @@ export function HomePage() {
         </svg>
 
         <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
+          <div className="lg:col-span-7 min-w-0 flex flex-col justify-center space-y-6">
             <div className="text-xs font-medium text-[#DCEFE5] tracking-wide">
               {bn
                 ? 'তথ্য ও যোগাযোগ প্রযুক্তি ও নাগরিক ডিজিটাল সেবা'
@@ -140,7 +140,7 @@ export function HomePage() {
 
             <h1
               className="font-bold tracking-tight text-white leading-[1.16]"
-              style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.5rem)', textWrap: 'balance' }}
+              style={{ fontSize: 'clamp(1.75rem, 3.8vw, 3.5rem)', textWrap: 'balance' }}
             >
               {bn
                 ? 'প্রযুক্তিনির্ভর বাংলাদেশের সমন্বিত ন্যাশনাল ICT ডিজিটাল গেটওয়ে'
@@ -153,35 +153,35 @@ export function HomePage() {
                 : 'Connecting citizens, students, freelancers, startups, software companies, and researchers with unified e-services, regional ICT maps, project tracking, and Gemini AI guidance.'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
               <button
                 type="button"
                 onClick={() => navigate('services')}
-                className="px-6 py-3 bg-[#F4C542] hover:bg-[#e5b632] text-[#102A43] font-bold text-sm rounded-xl transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                className="px-5 sm:px-6 py-3 bg-[#F4C542] hover:bg-[#e5b632] text-[#102A43] font-bold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2 max-w-full"
               >
                 <span>{bn ? 'ডিজিটাল সেবা দেখুন' : 'Explore Digital Services'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => navigate('projects')}
-                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm rounded-xl transition-colors whitespace-nowrap"
+                className="px-5 sm:px-6 py-3 bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm rounded-xl transition-colors max-w-full"
               >
                 {bn ? 'ICT উদ্যোগসমূহ' : 'Explore ICT Initiatives'}
               </button>
               <button
                 type="button"
                 onClick={() => setAiOpen(true)}
-                className="px-5 py-3 bg-[#006A4E] hover:bg-[#00563F] text-white border border-white/20 font-semibold text-sm rounded-xl transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                className="px-5 py-3 bg-[#006A4E] hover:bg-[#00563F] text-white border border-white/20 font-semibold text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2 max-w-full"
               >
-                <Sparkles className="w-4 h-4 text-[#F4C542]" />
+                <Sparkles className="w-4 h-4 text-[#F4C542] shrink-0" />
                 <span>{bn ? 'ICT AI সহায়ক খুলুন' : 'Ask ICT AI Assistant'}</span>
               </button>
             </div>
           </div>
 
           {/* Interactive 3D-Layered Technology Showcase Card */}
-          <div className="lg:col-span-5 flex items-center">
+          <div className="lg:col-span-5 min-w-0 flex items-center">
             <div className="w-full bg-[#092836]/90 border border-white/20 rounded-2xl p-6 space-y-5">
               <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/15">
                 <div className="flex items-center gap-3">
@@ -285,7 +285,7 @@ export function HomePage() {
       {/* C. ABOUT ICT DIVISION PREVIEW */}
       <section className="bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800 py-16">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 min-w-0 space-y-4">
             <div className="text-xs font-semibold text-[#006A4E] dark:text-emerald-400">
               {bn ? 'প্রাতিষ্ঠানিক পরিচিতি ও রূপকল্প' : 'Institutional Overview & Mandate'}
             </div>
@@ -307,7 +307,7 @@ export function HomePage() {
             </button>
           </div>
 
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="lg:col-span-7 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-5">
             {[
               {
                 num: '01',
@@ -420,7 +420,7 @@ export function HomePage() {
       {/* F. MAJOR PROJECTS + G. LATEST NEWS & NOTICES */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Major Projects */}
-        <div className="lg:col-span-6 space-y-5">
+        <div className="lg:col-span-6 min-w-0 space-y-5">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-2xl font-bold text-[#102A43] dark:text-white">
               {bn ? 'প্রধান ICT প্রকল্পসমূহ' : 'Major ICT Projects'}
@@ -466,7 +466,7 @@ export function HomePage() {
         </div>
 
         {/* Latest News & Notices */}
-        <div className="lg:col-span-6 space-y-5">
+        <div className="lg:col-span-6 min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="text-2xl font-bold text-[#102A43] dark:text-white">
               {bn ? 'সর্বশেষ সংবাদ ও বিজ্ঞপ্তি' : 'Latest News & Notices'}

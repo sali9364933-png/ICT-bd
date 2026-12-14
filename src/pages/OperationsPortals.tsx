@@ -535,7 +535,7 @@ export function ContactPage() {
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
+      <div className="lg:col-span-5 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
         <h1 className="text-2xl sm:text-3xl font-bold text-[#102A43] dark:text-white">
           {bn ? 'যোগাযোগ ও প্রোটোটাইপ প্রশাসন' : 'Contact & Prototype Administration'}
         </h1>
@@ -562,7 +562,7 @@ export function ContactPage() {
         </div>
       </div>
 
-      <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
+      <div className="lg:col-span-7 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
         <h2 className="text-xl font-bold text-[#102A43] dark:text-white mb-4">
           {bn ? 'প্রশাসনের নিকট বার্তা পাঠান' : 'Send an Inquiry to Portal Administration'}
         </h2>

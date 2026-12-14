@@ -677,10 +677,10 @@ export function AiAssistantWidget() {
           type="button"
           onClick={() => setAiOpen(true)}
           aria-label={bn ? settings.aiNameBn : settings.aiNameEn}
-          className="print:hidden fixed bottom-5 right-5 z-40 flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#006A4E] hover:bg-[#00553E] text-white shadow-xl border border-white/15 transition-transform hover:scale-[1.02]"
+          className="print:hidden fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 max-w-[calc(100vw-2rem)] flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-full bg-[#006A4E] hover:bg-[#00553E] text-white shadow-xl border border-white/15 transition-transform hover:scale-[1.02]"
         >
-          <Bot className="w-5 h-5 text-[#F4C542]" />
-          <span className="text-xs sm:text-sm font-semibold whitespace-nowrap">
+          <Bot className="w-5 h-5 text-[#F4C542] shrink-0" />
+          <span className="text-xs sm:text-sm font-semibold truncate">
             {bn ? settings.aiNameBn : settings.aiNameEn}
           </span>
         </button>

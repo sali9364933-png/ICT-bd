@@ -89,10 +89,10 @@ export function EducationPage() {
         <button
           type="button"
           onClick={() => navigate('services', { serviceId: 'srv-training-reg' })}
-          className="px-5 py-2.5 bg-[#006A4E] text-white text-sm font-semibold rounded-xl hover:bg-[#00553E] whitespace-nowrap shrink-0 inline-flex items-center gap-2"
+          className="px-5 py-2.5 bg-[#006A4E] text-white text-sm font-semibold rounded-xl hover:bg-[#00553E] max-w-full self-start lg:self-auto shrink-0 inline-flex items-center gap-2"
         >
           <span>{bn ? 'প্রশিক্ষণে নিবন্ধন করুন' : 'Register for Training'}</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4 shrink-0" />
         </button>
       </div>
 
@@ -265,9 +265,9 @@ export function StartupPage() {
         <button
           type="button"
           onClick={() => navigate('services', { serviceId: 'srv-startup-support' })}
-          className="px-5 py-2.5 bg-[#006A4E] text-white text-sm font-semibold rounded-xl hover:bg-[#00553E] whitespace-nowrap shrink-0 inline-flex items-center gap-2"
+          className="px-5 py-2.5 bg-[#006A4E] text-white text-sm font-semibold rounded-xl hover:bg-[#00553E] max-w-full self-start lg:self-auto shrink-0 inline-flex items-center gap-2"
         >
-          <Rocket className="w-4 h-4" />
+          <Rocket className="w-4 h-4 shrink-0" />
           <span>{bn ? 'স্টার্টআপ সহায়তার আবেদন' : 'Apply for Startup Support'}</span>
         </button>
       </div>
@@ -381,7 +381,7 @@ export function IndustryPage() {
         <button
           type="button"
           onClick={() => navigate('services', { serviceId: 'srv-hitech-park' })}
-          className="px-5 py-2.5 bg-[#006A4E] text-white text-sm font-semibold rounded-xl hover:bg-[#00553E] whitespace-nowrap shrink-0"
+          className="px-5 py-2.5 bg-[#006A4E] text-white text-sm font-semibold rounded-xl hover:bg-[#00553E] max-w-full self-start lg:self-auto shrink-0"
         >
           {bn ? 'হাই-টেক পার্ক সেবা তথ্য' : 'Hi-Tech Park Services'}
         </button>

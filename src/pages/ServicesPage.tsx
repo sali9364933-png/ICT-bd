@@ -434,7 +434,7 @@ export function ServicesPage() {
       {/* Main Split: Service List + Official Application Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Service Selector List */}
-        <div className="lg:col-span-4 space-y-3">
+        <div className="lg:col-span-4 min-w-0 space-y-3">
           {visibleServices.map((srv) => {
             const selected = activeService?.id === srv.id;
             return (
@@ -479,7 +479,7 @@ export function ServicesPage() {
 
         {/* Service Details & Full Official Application Form */}
         {activeService && (
-          <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="lg:col-span-8 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="space-y-2 pb-5 border-b border-slate-100 dark:border-slate-800">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-semibold text-[#006A4E] dark:text-emerald-400">
