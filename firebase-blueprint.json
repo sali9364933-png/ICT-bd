@@ -277,6 +277,46 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["titleBn", "titleEn", "category", "fileType", "uploadedByUid", "isPublic", "createdAt"]
+    },
+    "CredentialAdmin": {
+      "title": "CredentialAdmin",
+      "description": "Metadata for username/password administrator accounts provisioned by Super Admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "SUPER_ADMIN",
+            "WEBSITE_ADMIN",
+            "CONTENT_MANAGER",
+            "SERVICE_MANAGER",
+            "PROJECT_MANAGER",
+            "AI_MANAGER",
+            "APPLICATION_REVIEWER"
+          ]
+        },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "authProvider": { "type": "string", "enum": ["credentials"] },
+        "createdBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "email", "displayName", "role", "status", "authProvider", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminDirectoryEntry": {
+      "title": "AdminDirectoryEntry",
+      "description": "Internal username-to-authEmail lookup entry without PII or password hashes.",
+      "type": "object",
+      "properties": {
+        "authEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authEmail", "status", "updatedAt"]
     }
   },
   "firestore": {
@@ -331,6 +371,14 @@
     "/uploadedDocuments/{docId}": {
       "schema": { "$ref": "#/entities/UploadedDocument" },
       "description": "Document repository metadata."
+    },
+    "/credentialAdmins/{adminUid}": {
+      "schema": { "$ref": "#/entities/CredentialAdmin" },
+      "description": "Super-Admin-managed credential administrator accounts."
+    },
+    "/adminDirectory/{usernameKey}": {
+      "schema": { "$ref": "#/entities/AdminDirectoryEntry" },
+      "description": "Non-PII username lookup entries for credentialed admin login."
     }
   }
 }

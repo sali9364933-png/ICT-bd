@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  User,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -19,6 +26,7 @@ import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
   db,
+  getProvisionerAuth,
   googleProvider,
   handleFirestoreError,
   OperationType,
@@ -234,6 +242,16 @@ function parseHashRoute(): RouteId {
 function makeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `${prefix}-${Date.now()}-${rand}`;
+}
+
+function usernameToDocId(username: string): string {
+  const normalized = username.trim().toLowerCase();
+  const bytes = new TextEncoder().encode(normalized);
+  let hex = '';
+  for (const b of bytes) {
+    hex += b.toString(16).padStart(2, '0');
+  }
+  return `u_${hex}`;
 }
 
 function toMillis(value: unknown): number {
@@ -1000,25 +1018,69 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     showToast('success', language === 'bn' ? 'ফাইল মুছে ফেলা হয়েছে।' : 'File deleted.');
   };
 
+  const normalizeCredentialAdminDoc = (raw: Record<string, unknown>, docId: string): CredentialAdminAccount => {
+    const createdMs = toMillis(raw.createdAt);
+    const updatedMs = toMillis(raw.updatedAt);
+    return {
+      uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : docId,
+      username: typeof raw.username === 'string' ? raw.username : '',
+      email: typeof raw.email === 'string' ? raw.email : '',
+      displayName: typeof raw.displayName === 'string' ? raw.displayName : 'Admin User',
+      role: (typeof raw.role === 'string' && raw.role !== 'CITIZEN'
+        ? raw.role
+        : 'WEBSITE_ADMIN') as Exclude<UserRole, 'CITIZEN'>,
+      status: raw.status === 'suspended' ? 'suspended' : 'active',
+      authProvider: 'credentials',
+      createdBy: typeof raw.createdBy === 'string' ? raw.createdBy : 'super_admin',
+      createdAt: createdMs ? new Date(createdMs).toISOString() : new Date().toISOString(),
+      updatedAt: updatedMs ? new Date(updatedMs).toISOString() : new Date().toISOString(),
+    };
+  };
+
   const refreshCredentialAdmins = async () => {
-    const authHeader = await getAdminAuthHeader();
-    if (!authHeader) return;
     setLoadingCredentialAdmins(true);
     try {
-      const resp = await fetch('/api/admin/accounts', {
-        headers: { Authorization: authHeader },
-      });
-      if (resp.status === 401 && customAdminToken) {
-        handleUnauthorized();
-        return;
+      const merged = new Map<string, CredentialAdminAccount>();
+
+      if (auth.currentUser) {
+        try {
+          const snap = await getDocs(query(collection(db, 'credentialAdmins'), limit(100)));
+          snap.docs.forEach((d) => {
+            const item = normalizeCredentialAdminDoc(d.data() as Record<string, unknown>, d.id);
+            merged.set(item.uid, item);
+          });
+        } catch {
+          // non-fatal if Firestore read is unavailable
+        }
       }
-      if (!resp.ok) return;
-      const { parsed } = await parseJsonSafe<{ accounts?: CredentialAdminAccount[] }>(resp);
-      if (parsed && Array.isArray(parsed.accounts)) {
-        setCredentialAdmins(parsed.accounts);
+
+      const authHeader = await getAdminAuthHeader();
+      if (authHeader) {
+        try {
+          const resp = await fetch('/api/admin/accounts', {
+            headers: { Authorization: authHeader },
+          });
+          if (resp.status === 401 && customAdminToken) {
+            handleUnauthorized();
+          } else if (resp.ok) {
+            const { parsed } = await parseJsonSafe<{ accounts?: CredentialAdminAccount[] }>(resp);
+            if (parsed && Array.isArray(parsed.accounts)) {
+              parsed.accounts.forEach((acc) => {
+                if (acc?.uid && !merged.has(acc.uid)) {
+                  merged.set(acc.uid, acc);
+                }
+              });
+            }
+          }
+        } catch {
+          // non-fatal if backend /api is unavailable
+        }
       }
-    } catch {
-      // non-fatal if non-super-admin
+
+      const sorted = Array.from(merged.values()).sort(
+        (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+      );
+      setCredentialAdmins(sorted);
     } finally {
       setLoadingCredentialAdmins(false);
     }
@@ -1039,6 +1101,144 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     password: string;
     email?: string;
   }): Promise<CredentialAdminAccount> => {
+    const normalizedUsername = payload.username.trim().toLowerCase();
+    const displayName = payload.displayName.trim();
+    const password = payload.password;
+    const contactEmail =
+      payload.email?.trim().toLowerCase() ||
+      (normalizedUsername.includes('@') ? normalizedUsername : `${normalizedUsername}@admin.portal.local`);
+
+    if (auth.currentUser) {
+      const dirDocId = usernameToDocId(normalizedUsername);
+      const existingDir = await getDoc(doc(db, 'adminDirectory', dirDocId)).catch(() => null);
+      if (
+        existingDir?.exists() ||
+        credentialAdmins.some((a) => a.username.toLowerCase() === normalizedUsername)
+      ) {
+        throw new Error(
+          language === 'bn'
+            ? 'এই ইউজারনেম দিয়ে ইতোমধ্যে একটি অ্যাডমিন অ্যাকাউন্ট রয়েছে।'
+            : 'An admin account with this username already exists.'
+        );
+      }
+
+      const randomSuffix = Math.random().toString(36).slice(2, 8);
+      const internalAuthEmail = `adm.${Date.now().toString(36)}.${randomSuffix}@admin.ictd.local`;
+      const provisionerAuth = getProvisionerAuth();
+      let newUid = '';
+
+      try {
+        const cred = await createUserWithEmailAndPassword(provisionerAuth, internalAuthEmail, password);
+        newUid = cred.user.uid;
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code || '';
+        if (code === 'auth/weak-password') {
+          throw new Error(
+            language === 'bn'
+              ? 'পাসওয়ার্ডটি আরও শক্তিশালী হতে হবে (কমপক্ষে ৮ অক্ষর)।'
+              : 'Password is too weak (minimum 8 characters).'
+          );
+        }
+        if (code === 'auth/operation-not-allowed') {
+          throw new Error(
+            language === 'bn'
+              ? 'Firebase Console-এ Email/Password সাইন-ইন সক্রিয় করুন।'
+              : 'Please enable Email/Password sign-in in Firebase Console.'
+          );
+        }
+        throw new Error(
+          err instanceof Error
+            ? err.message
+            : language === 'bn'
+              ? 'নতুন অ্যাডমিন অ্যাকাউন্ট তৈরি করা যায়নি।'
+              : 'Unable to create admin account.'
+        );
+      } finally {
+        await signOut(provisionerAuth).catch(() => {});
+      }
+
+      const nowIso = new Date().toISOString();
+      const createdBy = user?.email || userProfile?.displayName || 'super_admin';
+
+      const newUserDoc: UserProfile = {
+        uid: newUid,
+        email: contactEmail,
+        displayName,
+        photoURL: '',
+        role: payload.role,
+        status: 'active',
+        phone: '',
+        district: 'Dhaka',
+        organization: 'ICT Division Portal Admin',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
+      const adminDocPayload = {
+        uid: newUid,
+        username: normalizedUsername,
+        email: contactEmail,
+        displayName,
+        role: payload.role,
+        status: 'active' as const,
+        authProvider: 'credentials' as const,
+        createdBy,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
+      try {
+        await Promise.all([
+          setDoc(doc(db, 'users', newUid), newUserDoc),
+          setDoc(doc(db, 'credentialAdmins', newUid), adminDocPayload),
+          setDoc(doc(db, 'adminDirectory', dirDocId), {
+            authEmail: internalAuthEmail,
+            status: 'active',
+            updatedAt: serverTimestamp(),
+          }),
+        ]);
+      } catch (err: unknown) {
+        await deleteDoc(doc(db, 'credentialAdmins', newUid)).catch(() => {});
+        await deleteDoc(doc(db, 'adminDirectory', dirDocId)).catch(() => {});
+        throw new Error(
+          err instanceof Error
+            ? err.message
+            : language === 'bn'
+              ? 'অ্যাডমিন তথ্য সংরক্ষণে সমস্যা হয়েছে।'
+              : 'Failed to save admin profile to Firestore.'
+        );
+      }
+
+      const createdAccount: CredentialAdminAccount = {
+        uid: newUid,
+        username: normalizedUsername,
+        email: contactEmail,
+        displayName,
+        role: payload.role,
+        status: 'active',
+        authProvider: 'credentials',
+        createdBy,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      setCredentialAdmins((prev) => [createdAccount, ...prev.filter((a) => a.uid !== newUid)]);
+      setAllUsers((prev) => [{ ...newUserDoc, createdAt: nowIso, updatedAt: nowIso }, ...prev.filter((u) => u.uid !== newUid)]);
+      await writeAuditLog(
+        'CREATE_ADMIN_ACCOUNT',
+        'credentialAdmins',
+        newUid,
+        `username=${normalizedUsername},role=${payload.role}`
+      );
+      showToast(
+        'success',
+        language === 'bn'
+          ? `নতুন অ্যাডমিন "${createdAccount.username}" যুক্ত হয়েছে।`
+          : `Admin "${createdAccount.username}" created successfully.`
+      );
+      return createdAccount;
+    }
+
     const authHeader = await getAdminAuthHeader();
     if (!authHeader) {
       throw new Error(language === 'bn' ? 'অথেনটিকেশন অনুপস্থিত।' : 'Authentication required.');
@@ -1049,7 +1249,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         'Content-Type': 'application/json',
         Authorization: authHeader,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        username: normalizedUsername,
+        displayName,
+        role: payload.role,
+        password,
+        email: payload.email?.trim() || undefined,
+      }),
     });
     const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<{
       account?: CredentialAdminAccount;
@@ -1065,7 +1271,12 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       throw new Error(body?.error || 'Unable to create admin account.');
     }
     setCredentialAdmins((prev) => [body.account!, ...prev]);
-    await writeAuditLog('CREATE_ADMIN_ACCOUNT', 'adminAccounts', body.account.uid, `username=${body.account.username},role=${body.account.role}`);
+    await writeAuditLog(
+      'CREATE_ADMIN_ACCOUNT',
+      'adminAccounts',
+      body.account.uid,
+      `username=${body.account.username},role=${body.account.role}`
+    );
     showToast(
       'success',
       language === 'bn'
@@ -1084,6 +1295,67 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       newPassword?: string;
     }
   ) => {
+    const existing = credentialAdmins.find((a) => a.uid === id);
+
+    if (auth.currentUser && existing) {
+      const credRef = doc(db, 'credentialAdmins', id);
+      const credSnap = await getDoc(credRef).catch(() => null);
+      if (credSnap?.exists()) {
+        if (patch.newPassword) {
+          throw new Error(
+            language === 'bn'
+              ? 'ক্লাউড অ্যাডমিনের পাসওয়ার্ড সরাসরি রিসেট করা যায় না। পাসওয়ার্ড বদলাতে অ্যাকাউন্টটি মুছে নতুন পাসওয়ার্ডসহ যুক্ত করুন।'
+              : 'Cloud-synced admin passwords cannot be overwritten directly. Delete and recreate the account with a new password.'
+          );
+        }
+        const nextRole = patch.role || existing.role;
+        const nextStatus = patch.status || existing.status;
+        const nextDisplayName = patch.displayName?.trim() || existing.displayName;
+        if (id === user?.uid && (nextStatus === 'suspended' || nextRole !== 'SUPER_ADMIN')) {
+          throw new Error(
+            language === 'bn'
+              ? 'আপনি নিজের সক্রিয় সুপার অ্যাডমিন সেশন স্থগিত বা ডাউনগ্রেড করতে পারবেন না।'
+              : 'You cannot suspend or demote your own active Super Admin session.'
+          );
+        }
+
+        const dirRef = doc(db, 'adminDirectory', usernameToDocId(existing.username));
+        await Promise.all([
+          updateDoc(credRef, {
+            displayName: nextDisplayName,
+            role: nextRole,
+            status: nextStatus,
+            updatedAt: serverTimestamp(),
+          }),
+          updateDoc(doc(db, 'users', id), {
+            displayName: nextDisplayName,
+            role: nextRole,
+            status: nextStatus,
+            updatedAt: serverTimestamp(),
+          }).catch(() => {}),
+          updateDoc(dirRef, {
+            status: nextStatus,
+            updatedAt: serverTimestamp(),
+          }).catch(() => {}),
+        ]);
+
+        const updatedAcc: CredentialAdminAccount = {
+          ...existing,
+          displayName: nextDisplayName,
+          role: nextRole,
+          status: nextStatus,
+          updatedAt: new Date().toISOString(),
+        };
+        setCredentialAdmins((prev) => prev.map((a) => (a.uid === id ? updatedAcc : a)));
+        setAllUsers((prev) =>
+          prev.map((u) => (u.uid === id ? { ...u, displayName: nextDisplayName, role: nextRole, status: nextStatus } : u))
+        );
+        await writeAuditLog('UPDATE_ADMIN_ACCOUNT', 'credentialAdmins', id, `role=${nextRole},status=${nextStatus}`);
+        showToast('success', language === 'bn' ? 'অ্যাডমিন অ্যাকাউন্ট হালনাগাদ হয়েছে।' : 'Admin account updated.');
+        return;
+      }
+    }
+
     const authHeader = await getAdminAuthHeader();
     if (!authHeader) {
       throw new Error(language === 'bn' ? 'অথেনটিকেশন অনুপস্থিত।' : 'Authentication required.');
@@ -1115,6 +1387,39 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteCredentialAdmin = async (id: string) => {
+    const activeUid = user?.uid || customAdminProfile?.uid;
+    if (activeUid === id) {
+      throw new Error(
+        language === 'bn'
+          ? 'আপনি নিজের বর্তমানে লগইন করা অ্যাকাউন্ট মুছে ফেলতে পারবেন না।'
+          : 'You cannot delete your own currently logged-in account.'
+      );
+    }
+
+    const existing = credentialAdmins.find((a) => a.uid === id);
+    if (auth.currentUser && existing) {
+      const credRef = doc(db, 'credentialAdmins', id);
+      const credSnap = await getDoc(credRef).catch(() => null);
+      if (credSnap?.exists()) {
+        await Promise.all([
+          deleteDoc(credRef),
+          deleteDoc(doc(db, 'adminDirectory', usernameToDocId(existing.username))).catch(() => {}),
+          updateDoc(doc(db, 'users', id), {
+            status: 'suspended',
+            role: 'CITIZEN',
+            updatedAt: serverTimestamp(),
+          }).catch(() => {}),
+        ]);
+        setCredentialAdmins((prev) => prev.filter((a) => a.uid !== id));
+        setAllUsers((prev) =>
+          prev.map((u) => (u.uid === id ? { ...u, status: 'suspended', role: 'CITIZEN' } : u))
+        );
+        await writeAuditLog('DELETE_ADMIN_ACCOUNT', 'credentialAdmins', id);
+        showToast('success', language === 'bn' ? 'অ্যাডমিন অ্যাকাউন্ট মুছে ফেলা হয়েছে।' : 'Admin account deleted.');
+        return;
+      }
+    }
+
     const authHeader = await getAdminAuthHeader();
     if (!authHeader) {
       throw new Error(language === 'bn' ? 'অথেনটিকেশন অনুপস্থিত।' : 'Authentication required.');
@@ -1176,10 +1481,61 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithAdminCredentials = async (username: string, password: string) => {
+    const normalized = username.trim().toLowerCase();
+    if (!normalized || !password) {
+      throw new Error(language === 'bn' ? 'ইউজারনেম ও পাসওয়ার্ড দিন।' : 'Username and password are required.');
+    }
+
+    const dirSnap = await getDoc(doc(db, 'adminDirectory', usernameToDocId(normalized))).catch(() => null);
+    if (dirSnap?.exists()) {
+      const dirData = dirSnap.data() as { authEmail?: string; status?: string };
+      if (dirData.status !== 'active' || !dirData.authEmail) {
+        throw new Error(
+          language === 'bn'
+            ? 'এই অ্যাডমিন অ্যাকাউন্টটি বর্তমানে স্থগিত (Suspended) রয়েছে।'
+            : 'This admin account is currently suspended.'
+        );
+      }
+      try {
+        const cred = await signInWithEmailAndPassword(auth, dirData.authEmail, password);
+        const uSnap = await getDoc(doc(db, 'users', cred.user.uid)).catch(() => null);
+        const uData = uSnap?.exists() ? (uSnap.data() as UserProfile) : null;
+        if (!uData || uData.status !== 'active' || uData.role === 'CITIZEN') {
+          await signOut(auth);
+          throw new Error(
+            language === 'bn'
+              ? 'এই অ্যাডমিন অ্যাকাউন্টটির অনুমোদন বাতিল বা স্থগিত করা হয়েছে।'
+              : 'This admin account has been suspended or revoked.'
+          );
+        }
+        setCustomAdminToken(null);
+        setCustomAdminProfile(null);
+        showToast(
+          'success',
+          language === 'bn'
+            ? `স্বাগতম, ${uData.displayName}! অ্যাডমিন সেশন চালু হয়েছে।`
+            : `Welcome, ${uData.displayName}! Admin session active.`
+        );
+        return;
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code || '';
+        if (
+          code === 'auth/invalid-credential' ||
+          code === 'auth/wrong-password' ||
+          code === 'auth/user-not-found'
+        ) {
+          throw new Error(
+            language === 'bn' ? 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' : 'Invalid username or password.'
+          );
+        }
+        throw err;
+      }
+    }
+
     const resp = await fetch('/api/admin/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username: normalized, password }),
     });
     const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<{
       token?: string;
@@ -1187,7 +1543,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       error?: string;
     }>(resp);
     if (isHtmlOrMissingApi) {
-      throw new Error(getMissingApiMessage());
+      throw new Error(language === 'bn' ? 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' : 'Invalid username or password.');
     }
     if (!resp.ok || !body?.token || !body?.admin) {
       throw new Error(

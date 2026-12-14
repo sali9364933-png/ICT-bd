@@ -1,14 +1,17 @@
 import 'dotenv/config';
 import crypto from 'crypto';
 import fs from 'fs';
+import { createRequire } from 'module';
 import os from 'os';
-import express, { Express, Request, Response } from 'express';
+import express from 'express';
+import type { Express, Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
 
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const BOOTSTRAP_ADMIN_EMAIL = 'asbcompany24@gmail.com';
@@ -20,6 +23,18 @@ interface FirebaseClientConfig {
 }
 
 function loadFirebaseClientConfig(): FirebaseClientConfig {
+  try {
+    const imported = require('./firebase-applet-config.json') as Partial<FirebaseClientConfig>;
+    if (imported?.projectId) {
+      return {
+        projectId: imported.projectId,
+        firestoreDatabaseId: imported.firestoreDatabaseId || '(default)',
+      };
+    }
+  } catch {
+    // fallback to filesystem lookup below
+  }
+
   const candidates = [
     path.resolve(__dirname, 'firebase-applet-config.json'),
     path.resolve(process.cwd(), 'firebase-applet-config.json'),
@@ -29,15 +44,20 @@ function loadFirebaseClientConfig(): FirebaseClientConfig {
       if (!fs.existsSync(candidate)) continue;
       const raw = fs.readFileSync(candidate, 'utf8');
       const parsed = JSON.parse(raw) as Partial<FirebaseClientConfig>;
-      return {
-        projectId: parsed.projectId || '',
-        firestoreDatabaseId: parsed.firestoreDatabaseId || '(default)',
-      };
+      if (parsed.projectId) {
+        return {
+          projectId: parsed.projectId,
+          firestoreDatabaseId: parsed.firestoreDatabaseId || '(default)',
+        };
+      }
     } catch {
       // try next path
     }
   }
-  return { projectId: '', firestoreDatabaseId: '(default)' };
+  return {
+    projectId: process.env.FIREBASE_PROJECT_ID || 'gen-lang-client-0620670633',
+    firestoreDatabaseId: process.env.FIREBASE_DATABASE_ID || 'ai-studio-020d9222-059d-4e2b-bc25-c51cbbc389da',
+  };
 }
 
 const firebaseCfg = loadFirebaseClientConfig();

@@ -5,36 +5,129 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdminRole(role) {
+      return role in [
+        'SUPER_ADMIN',
+        'WEBSITE_ADMIN',
+        'CONTENT_MANAGER',
+        'SERVICE_MANAGER',
+        'PROJECT_MANAGER',
+        'AI_MANAGER',
+        'APPLICATION_REVIEWER'
+      ];
+    }
+
     function isStaff() {
-      return request.auth != null && request.auth.token.email_verified == true && (
-        request.auth.token.email == 'asbcompany24@gmail.com' ||
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != 'CITIZEN')
+      return request.auth != null && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'asbcompany24@gmail.com') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+          && isAdminRole(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role))
       );
+    }
+
+    function isSuperAdmin() {
+      return request.auth != null && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'asbcompany24@gmail.com') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN')
+      );
+    }
+
+    function isValidCredentialAdmin(data, adminUid) {
+      return data.keys().hasAll([
+          'uid', 'username', 'email', 'displayName', 'role',
+          'status', 'authProvider', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'email', 'displayName', 'role',
+          'status', 'authProvider', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == adminUid
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 64
+        && data.email is string && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120
+        && isAdminRole(data.role)
+        && data.status in ['active', 'suspended']
+        && data.authProvider == 'credentials'
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminDirectory(data) {
+      return data.keys().hasAll(['authEmail', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['authEmail', 'status', 'updatedAt'])
+        && data.authEmail is string && data.authEmail.size() >= 5 && data.authEmail.size() <= 160
+        && data.status in ['active', 'suspended']
+        && data.updatedAt is timestamp;
     }
 
     match /users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isStaff());
-      allow create: if userId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true
-        && request.resource.data.uid == request.auth.uid && userId == request.auth.uid
+      allow create: if isValidId(userId) && request.auth != null
+        && request.resource.data.uid == userId
         && request.resource.data.status == 'active'
-        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time
-        && (request.resource.data.role == 'CITIZEN' || (request.auth.token.email == 'asbcompany24@gmail.com' && request.resource.data.role == 'SUPER_ADMIN'));
-      allow update: if userId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true
-        && request.resource.data.uid == resource.data.uid && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && (
-          request.auth.token.email == 'asbcompany24@gmail.com' ||
-          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
-            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN') ||
-          (request.auth.uid == userId && request.resource.data.role == resource.data.role && request.resource.data.status == resource.data.status
+          (request.auth.token.email_verified == true
+            && userId == request.auth.uid
+            && (request.resource.data.role == 'CITIZEN'
+              || (request.auth.token.email == 'asbcompany24@gmail.com' && request.resource.data.role == 'SUPER_ADMIN')))
+          || (isSuperAdmin() && isAdminRole(request.resource.data.role))
+        );
+      allow update: if isValidId(userId) && request.auth != null
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (request.auth.uid == userId
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.status == resource.data.status
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'phone', 'district', 'organization', 'updatedAt']))
         );
     }
 
+    match /credentialAdmins/{adminUid} {
+      allow read: if isSuperAdmin();
+      allow create: if isValidId(adminUid) && isSuperAdmin()
+        && isValidCredentialAdmin(request.resource.data, adminUid)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(adminUid) && isSuperAdmin()
+        && isValidCredentialAdmin(request.resource.data, adminUid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'role', 'status', 'email', 'updatedAt']);
+      allow delete: if isValidId(adminUid) && isSuperAdmin();
+    }
+
+    match /adminDirectory/{usernameKey} {
+      allow get: if isValidId(usernameKey);
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(usernameKey) && isSuperAdmin()
+        && isValidAdminDirectory(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(usernameKey) && isSuperAdmin()
+        && isValidAdminDirectory(request.resource.data)
+        && request.resource.data.authEmail == resource.data.authEmail
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(usernameKey) && isSuperAdmin();
+    }
+
     match /websiteSettings/{settingId} {
-      allow get: if settingId.size() <= 128;
-      allow write: if settingId.size() <= 128 && isStaff() && request.resource.data.updatedAt == request.time;
+      allow get: if isValidId(settingId);
+      allow write: if isValidId(settingId) && isStaff() && request.resource.data.updatedAt == request.time;
     }
 
     match /{col}/{docId} {
@@ -46,7 +139,7 @@ service cloud.firestore {
 
     match /uploadedDocuments/{docId} {
       allow read: if resource.data.isPublic == true || (request.auth != null && resource.data.uploadedByUid == request.auth.uid) || isStaff();
-      allow create: if docId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true && request.resource.data.uploadedByUid == request.auth.uid && (request.resource.data.isPublic == false || isStaff()) && request.resource.data.createdAt == request.time;
+      allow create: if docId.size() <= 128 && request.auth != null && (request.auth.token.email_verified == true || isStaff()) && request.resource.data.uploadedByUid == request.auth.uid && (request.resource.data.isPublic == false || isStaff()) && request.resource.data.createdAt == request.time;
       allow update: if docId.size() <= 128 && isStaff();
       allow delete: if docId.size() <= 128 && ((request.auth != null && resource.data.uploadedByUid == request.auth.uid) || isStaff());
     }
@@ -57,7 +150,7 @@ service cloud.firestore {
         && request.resource.data.applicantUid == request.auth.uid && request.resource.data.status == 'submitted'
         && request.resource.data.summary is string && request.resource.data.summary.size() >= 10 && request.resource.data.summary.size() <= 2000
         && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
-      allow update: if applicationId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true
+      allow update: if applicationId.size() <= 128 && request.auth != null && (request.auth.token.email_verified == true || isStaff())
         && request.resource.data.applicantUid == resource.data.applicantUid
         && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.updatedAt == request.time
         && request.resource.data.status in ['submitted', 'under_review', 'info_requested', 'approved', 'rejected']
@@ -71,7 +164,7 @@ service cloud.firestore {
 
     match /aiConversations/{convId} {
       allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isStaff());
-      allow create: if convId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true && request.resource.data.uid == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow create: if convId.size() <= 128 && request.auth != null && (request.auth.token.email_verified == true || isStaff()) && request.resource.data.uid == request.auth.uid && request.resource.data.createdAt == request.time;
       allow update: if convId.size() <= 128 && request.auth != null && request.auth.uid == resource.data.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpful']);
     }
 
