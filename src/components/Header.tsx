@@ -2,10 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Contrast,
-  Eye,
-  EyeOff,
   Globe,
-  KeyRound,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -35,7 +32,6 @@ export function Header() {
     userProfile,
     isStaff,
     signInWithGoogle,
-    signInWithAdminCredentials,
     signOutUser,
     globalSearch,
     setGlobalSearch,
@@ -49,11 +45,6 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const [adminUserInput, setAdminUserInput] = useState('');
-  const [adminPassInput, setAdminPassInput] = useState('');
-  const [showPass, setShowPass] = useState(false);
-  const [loginError, setLoginError] = useState('');
-  const [loggingIn, setLoggingIn] = useState(false);
   const a11yMenuRef = useRef<HTMLDivElement>(null);
 
   const bn = language === 'bn';
@@ -389,7 +380,6 @@ export function Header() {
                 setA11yOpen(false);
                 setOpenDropdown(null);
                 setMobileMenuOpen(false);
-                setLoginError('');
                 setLoginModalOpen(true);
               }}
               className="px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-white bg-[#006A4E] hover:bg-[#00553E] rounded-lg transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
@@ -543,7 +533,7 @@ export function Header() {
         </div>
       )}
 
-      {/* Unified Sign-In Modal (Google + Admin Username/Password) */}
+      {/* Citizen Sign-In Modal */}
       {loginModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4"
@@ -556,12 +546,12 @@ export function Header() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-[#102A43] dark:text-white">
-                  {bn ? 'পোর্টাল ও অ্যাডমিন লগইন' : 'Portal & Admin Sign In'}
+                  {bn ? 'নাগরিক পোর্টাল লগইন' : 'Citizen Portal Sign In'}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {bn
-                    ? 'অ্যাডমিন ইউজারনেম-পাসওয়ার্ড অথবা গুগল অ্যাকাউন্ট দিয়ে প্রবেশ করুন।'
-                    : 'Sign in with Admin username & password or your Google account.'}
+                    ? 'ই-সেবা আবেদন, ট্র্যাকিং ও ব্যক্তিগত ড্যাশবোর্ডের জন্য গুগল অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।'
+                    : 'Sign in with your Google account to manage e-service applications and tracking.'}
                 </p>
               </div>
               <button
@@ -571,98 +561,6 @@ export function Header() {
               >
                 <X className="w-4 h-4" />
               </button>
-            </div>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setLoginError('');
-                setLoggingIn(true);
-                try {
-                  await signInWithAdminCredentials(adminUserInput.trim(), adminPassInput);
-                  setAdminPassInput('');
-                  setLoginModalOpen(false);
-                  navigate('admin');
-                } catch (err: unknown) {
-                  setLoginError(err instanceof Error ? err.message : 'Login failed.');
-                } finally {
-                  setLoggingIn(false);
-                }
-              }}
-              className="space-y-3"
-            >
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#006A4E] dark:text-emerald-400">
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>{bn ? 'অ্যাডমিন লগইন (ইউজারনেম ও পাসওয়ার্ড)' : 'Admin Login (Username & Password)'}</span>
-              </div>
-
-              {loginError && (
-                <div className="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 px-3 py-2 text-xs text-red-700 dark:text-red-300">
-                  {loginError}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  {bn ? 'ইউজারনেম' : 'Username'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="username"
-                  value={adminUserInput}
-                  onChange={(e) => setAdminUserInput(e.target.value)}
-                  placeholder={bn ? 'যেমন: admin_dhaka' : 'e.g. admin_dhaka'}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  {bn ? 'পাসওয়ার্ড' : 'Password'}
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPass ? 'text' : 'password'}
-                    required
-                    autoComplete="current-password"
-                    value={adminPassInput}
-                    onChange={(e) => setAdminPassInput(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 pr-9 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass((v) => !v)}
-                    aria-label={showPass ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loggingIn}
-                className="w-full py-2.5 rounded-lg bg-[#102A43] hover:bg-[#0b1f33] text-white text-sm font-semibold disabled:opacity-60"
-              >
-                {loggingIn
-                  ? bn
-                    ? 'যাচাই হচ্ছে...'
-                    : 'Signing in...'
-                  : bn
-                  ? 'অ্যাডমিন হিসেবে লগইন করুন'
-                  : 'Sign In as Admin'}
-              </button>
-            </form>
-
-            <div className="relative flex items-center justify-center">
-              <span className="h-px w-full bg-slate-200 dark:bg-slate-800" />
-              <span className="px-3 text-[11px] uppercase tracking-wider text-slate-400 bg-white dark:bg-slate-900">
-                {bn ? 'অথবা' : 'OR'}
-              </span>
-              <span className="h-px w-full bg-slate-200 dark:bg-slate-800" />
             </div>
 
             <button

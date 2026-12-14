@@ -46,7 +46,12 @@ export class ErrorBoundary extends React.Component<
               type="button"
               onClick={() => {
                 this.setState({ hasError: false, message: '' });
-                window.location.hash = '#home';
+                try {
+                  window.history.pushState({}, '', '/');
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                } catch {
+                  window.location.hash = '#home';
+                }
               }}
               className="px-4 py-2 bg-[#006A4E] text-white text-sm font-medium rounded-lg hover:bg-[#00563F] transition-colors"
             >

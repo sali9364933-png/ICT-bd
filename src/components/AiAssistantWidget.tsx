@@ -664,7 +664,7 @@ export function AiAssistantWidget() {
   };
 
   const handleCitationClick = (url: string) => {
-    const clean = url.replace(/^#\/?/, '') as RouteId;
+    const clean = url.replace(/^[#/]+/, '') as RouteId;
     if (clean) {
       navigate(clean);
     }

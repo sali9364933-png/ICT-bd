@@ -234,9 +234,23 @@ const VALID_ROUTES: RouteId[] = [
   'admin',
 ];
 
-function parseHashRoute(): RouteId {
-  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0] as RouteId;
-  return VALID_ROUTES.includes(raw) ? raw : 'home';
+function parseBrowserRoute(): RouteId {
+  const hashRaw = window.location.hash
+    .replace(/^#\/?/, '')
+    .split('?')[0]
+    .replace(/\/+$/, '')
+    .toLowerCase();
+  if (hashRaw === 'admin-panel' || hashRaw === 'adminpanel') return 'admin';
+  if (VALID_ROUTES.includes(hashRaw as RouteId)) return hashRaw as RouteId;
+
+  const pathSeg = window.location.pathname
+    .replace(/^\/+|\/+$/g, '')
+    .split('/')[0]
+    .toLowerCase();
+  if (pathSeg === 'admin-panel' || pathSeg === 'adminpanel') return 'admin';
+  if (VALID_ROUTES.includes(pathSeg as RouteId)) return pathSeg as RouteId;
+
+  return 'home';
 }
 
 function makeId(prefix: string): string {
@@ -316,7 +330,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     reduceMotion: false,
   });
 
-  const [route, setRoute] = useState<RouteId>(() => parseHashRoute());
+  const [route, setRoute] = useState<RouteId>(() => parseBrowserRoute());
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [globalSearch, setGlobalSearch] = useState('');
 
@@ -420,9 +434,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   useEffect(() => {
-    const onHashChange = () => setRoute(parseHashRoute());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const onRouteChange = () => setRoute(parseBrowserRoute());
+    window.addEventListener('popstate', onRouteChange);
+    window.addEventListener('hashchange', onRouteChange);
+    return () => {
+      window.removeEventListener('popstate', onRouteChange);
+      window.removeEventListener('hashchange', onRouteChange);
+    };
   }, []);
 
   const navigate = (nextRoute: RouteId, options?: { serviceId?: string }) => {
@@ -430,7 +448,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     if (options?.serviceId !== undefined) {
       setSelectedServiceId(options.serviceId);
     }
-    window.location.hash = `#${nextRoute}`;
+    const targetPath = nextRoute === 'home' ? '/' : `/${nextRoute}`;
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      try {
+        window.history.pushState({ route: nextRoute }, '', targetPath);
+      } catch {
+        window.location.hash = `#${nextRoute}`;
+      }
+    }
     window.scrollTo({ top: 0, behavior: accessibility.reduceMotion ? 'auto' : 'smooth' });
   };
 
@@ -1577,7 +1602,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       await signOut(auth);
     }
     showToast('success', language === 'bn' ? 'সাইন-আউট সম্পন্ন হয়েছে।' : 'Signed out.');
-    if (route === 'dashboard' || route === 'admin') {
+    if (route === 'dashboard') {
       navigate('home');
     }
   };

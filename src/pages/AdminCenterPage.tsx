@@ -135,6 +135,8 @@ export function AdminCenterPage() {
     aiLogs,
     auditLogs,
     seedDemoCatalogToFirestore,
+    navigate,
+    signOutUser,
     showToast,
   } = usePortal();
 
@@ -712,6 +714,16 @@ export function AdminCenterPage() {
             <LogIn className="w-4 h-4" />
             {bn ? 'গুগল দিয়ে সাইন-ইন করুন' : 'Sign In with Google'}
           </button>
+
+          <div className="pt-1 text-center">
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="text-xs font-medium text-slate-500 hover:text-[#006A4E] dark:text-slate-400 dark:hover:text-emerald-400 hover:underline"
+            >
+              {bn ? '← মূল ওয়েবসাইটে ফিরে যান' : '← Back to Public Website'}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -720,16 +732,32 @@ export function AdminCenterPage() {
   if (!isStaff) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16">
-        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-900 p-8 text-center">
-          <ShieldCheck className="w-12 h-12 mx-auto text-red-600 mb-4" />
+        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
+          <ShieldCheck className="w-12 h-12 mx-auto text-red-600" />
           <h1 className="text-xl font-bold text-[#102A43] dark:text-white">
             {bn ? 'প্রবেশাধিকার সীমিত' : 'Staff Access Required'}
           </h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {bn
               ? `বর্তমান অ্যাকাউন্ট (${userProfile?.email || user?.email || ''}) একজন সাধারণ নাগরিক (CITIZEN) হিসেবে নিবন্ধিত। অ্যাডমিন প্যানেলে প্রবেশের জন্য সুপার অ্যাডমিন কর্তৃক ভূমিকা নির্ধারণ প্রয়োজন।`
               : `Account (${userProfile?.email || user?.email || ''}) is currently assigned role "${userProfile?.role || 'CITIZEN'}". Contact a Super Admin to assign an administrative role.`}
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={signOutUser}
+              className="px-4 py-2 rounded-lg bg-[#102A43] text-white text-xs font-semibold hover:bg-[#0b1f33]"
+            >
+              {bn ? 'সাইন-আউট করে অ্যাডমিন দিয়ে লগইন করুন' : 'Sign Out & Switch Account'}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              {bn ? 'মূল ওয়েবসাইটে ফিরে যান' : 'Back to Public Website'}
+            </button>
+          </div>
         </div>
       </div>
     );
