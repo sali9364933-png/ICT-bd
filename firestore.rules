@@ -139,7 +139,17 @@ service cloud.firestore {
 
     match /uploadedDocuments/{docId} {
       allow read: if resource.data.isPublic == true || (request.auth != null && resource.data.uploadedByUid == request.auth.uid) || isStaff();
-      allow create: if docId.size() <= 128 && request.auth != null && (request.auth.token.email_verified == true || isStaff()) && request.resource.data.uploadedByUid == request.auth.uid && (request.resource.data.isPublic == false || isStaff()) && request.resource.data.createdAt == request.time;
+      allow create: if docId.size() <= 128
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.uploadedByUid is string
+        && request.resource.data.uploadedByUid.size() <= 128
+        && (
+          isStaff() ||
+          (request.auth != null
+            && request.auth.token.email_verified == true
+            && request.resource.data.uploadedByUid == request.auth.uid
+            && request.resource.data.isPublic == false)
+        );
       allow update: if docId.size() <= 128 && isStaff();
       allow delete: if docId.size() <= 128 && ((request.auth != null && resource.data.uploadedByUid == request.auth.uid) || isStaff());
     }

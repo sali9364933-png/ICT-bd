@@ -245,7 +245,7 @@ function makeId(prefix: string): string {
 }
 
 function usernameToDocId(username: string): string {
-  const normalized = username.trim().toLowerCase();
+  const normalized = username.trim().replace(/^@+/, '').toLowerCase();
   const bytes = new TextEncoder().encode(normalized);
   let hex = '';
   for (const b of bytes) {
@@ -1101,7 +1101,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     password: string;
     email?: string;
   }): Promise<CredentialAdminAccount> => {
-    const normalizedUsername = payload.username.trim().toLowerCase();
+    const normalizedUsername = payload.username.trim().replace(/^@+/, '').toLowerCase();
     const displayName = payload.displayName.trim();
     const password = payload.password;
     const contactEmail =
@@ -1481,7 +1481,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithAdminCredentials = async (username: string, password: string) => {
-    const normalized = username.trim().toLowerCase();
+    const normalized = username.trim().replace(/^@+/, '').toLowerCase();
     if (!normalized || !password) {
       throw new Error(language === 'bn' ? 'ইউজারনেম ও পাসওয়ার্ড দিন।' : 'Username and password are required.');
     }
@@ -2389,7 +2389,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
       for (const group of collectionsToSeed) {
         for (const item of group.items) {
-          await setDoc(doc(db, group.col, item.id), { ...item, createdAt: now, updatedAt: now });
+          const docPayload =
+            group.col === 'uploadedDocuments'
+              ? { ...item, uploadedByUid: user.uid, createdAt: now, updatedAt: now }
+              : { ...item, createdAt: now, updatedAt: now };
+          await setDoc(doc(db, group.col, item.id), docPayload);
           count += 1;
         }
         clearSectionDeletion(group.section, group.items.map((i) => i.id));

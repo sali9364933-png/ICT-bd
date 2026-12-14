@@ -504,7 +504,7 @@ function sanitizeText(input: unknown, maxLen: number): string {
 
 function normalizeUsername(input: unknown): string {
   if (typeof input !== 'string') return '';
-  return input.trim().toLowerCase().slice(0, 64);
+  return input.trim().replace(/^@+/, '').toLowerCase().slice(0, 64);
 }
 
 function isValidUsername(username: string): boolean {

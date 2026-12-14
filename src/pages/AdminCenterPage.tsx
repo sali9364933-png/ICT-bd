@@ -769,6 +769,8 @@ export function AdminCenterPage() {
               setSyncingDemo(true);
               try {
                 await seedDemoCatalogToFirestore();
+              } catch (err: unknown) {
+                showToast('error', err instanceof Error ? err.message : (bn ? 'সিঙ্ক ব্যর্থ হয়েছে।' : 'Sync failed.'));
               } finally {
                 setSyncingDemo(false);
               }
@@ -3412,7 +3414,7 @@ export function AdminCenterPage() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     setCreateAdminError('');
-                    const trimmedUser = newAdminUsername.trim().toLowerCase();
+                    const trimmedUser = newAdminUsername.trim().replace(/^@+/, '').toLowerCase();
                     const validUsername =
                       /^[a-z0-9][a-z0-9._$-]{2,39}$/.test(trimmedUser) ||
                       /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(trimmedUser);
