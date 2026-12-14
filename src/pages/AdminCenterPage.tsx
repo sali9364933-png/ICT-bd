@@ -3406,14 +3406,39 @@ export function AdminCenterPage() {
                 )}
 
                 <form
+                  autoComplete="off"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     setCreateAdminError('');
-                    setCreatingAdmin(true);
+                    const trimmedUser = newAdminUsername.trim().toLowerCase();
+                    const validUsername =
+                      /^[a-z0-9][a-z0-9._$-]{2,39}$/.test(trimmedUser) ||
+                      /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(trimmedUser);
+                    if (!validUsername) {
+                      setCreateAdminError(
+                        bn
+                          ? 'ইউজারনেম ৩–৪০ অক্ষরের হতে হবে এবং ইংরেজি অক্ষর বা সংখ্যা দিয়ে শুরু হবে (a-z, 0-9, ., _, -, $ বা ইমেইল অনুমোদিত)।'
+                          : 'Username must be 3–40 chars starting with a letter/digit (a-z, 0-9, ., _, -, $ or email).'
+                      );
+                      return;
+                    }
+                    if (newAdminDisplayName.trim().length < 2) {
+                      setCreateAdminError(
+                        bn ? 'পূর্ণ নাম কমপক্ষে ২ অক্ষরের হতে হবে।' : 'Display name must be at least 2 characters.'
+                      );
+                      return;
+                    }
                     const rawPass = newAdminPassword;
+                    if (rawPass.length < 8) {
+                      setCreateAdminError(
+                        bn ? 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।' : 'Password must be at least 8 characters.'
+                      );
+                      return;
+                    }
+                    setCreatingAdmin(true);
                     try {
                       const created = await createCredentialAdmin({
-                        username: newAdminUsername.trim(),
+                        username: trimmedUser,
                         displayName: newAdminDisplayName.trim(),
                         role: newAdminRole,
                         password: rawPass,
@@ -3442,14 +3467,24 @@ export function AdminCenterPage() {
                     </label>
                     <input
                       type="text"
+                      name="new_admin_username"
+                      autoComplete="off"
                       required
                       minLength={3}
                       maxLength={40}
                       value={newAdminUsername}
-                      onChange={(e) => setNewAdminUsername(e.target.value)}
-                      placeholder={bn ? 'যেমন: dhaka_admin' : 'e.g. dhaka_admin'}
+                      onChange={(e) => {
+                        setNewAdminUsername(e.target.value);
+                        if (createAdminError) setCreateAdminError('');
+                      }}
+                      placeholder={bn ? 'যেমন: dhaka_admin বা safix$28' : 'e.g. dhaka_admin or safix$28'}
                       className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                     />
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {bn
+                        ? 'ইংরেজি অক্ষর বা সংখ্যা দিয়ে শুরু (৩–৪০ অক্ষর: a-z, 0-9, ., _, -, $ বা ইমেইল)'
+                        : 'Starts with letter/digit, 3–40 chars (a-z, 0-9, ., _, -, $ or email)'}
+                    </p>
                   </div>
 
                   <div>
@@ -3458,11 +3493,16 @@ export function AdminCenterPage() {
                     </label>
                     <input
                       type="text"
+                      name="new_admin_display_name"
+                      autoComplete="off"
                       required
                       minLength={2}
                       maxLength={80}
                       value={newAdminDisplayName}
-                      onChange={(e) => setNewAdminDisplayName(e.target.value)}
+                      onChange={(e) => {
+                        setNewAdminDisplayName(e.target.value);
+                        if (createAdminError) setCreateAdminError('');
+                      }}
                       placeholder={bn ? 'যেমন: মো. করিম আহমেদ' : 'e.g. Karim Ahmed'}
                       className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                     />
@@ -3493,11 +3533,16 @@ export function AdminCenterPage() {
                       <div className="relative flex-1">
                         <input
                           type={showNewAdminPassword ? 'text' : 'password'}
+                          name="new_admin_password"
+                          autoComplete="new-password"
                           required
                           minLength={8}
                           maxLength={128}
                           value={newAdminPassword}
-                          onChange={(e) => setNewAdminPassword(e.target.value)}
+                          onChange={(e) => {
+                            setNewAdminPassword(e.target.value);
+                            if (createAdminError) setCreateAdminError('');
+                          }}
                           placeholder="••••••••"
                           className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 pr-9 text-sm"
                         />
@@ -3519,6 +3564,7 @@ export function AdminCenterPage() {
                           const generated = Array.from(bytes, (b) => charset[b % charset.length]).join('');
                           setNewAdminPassword(generated);
                           setShowNewAdminPassword(true);
+                          if (createAdminError) setCreateAdminError('');
                         }}
                         title={bn ? 'শক্তিশালী পাসওয়ার্ড তৈরি করুন' : 'Generate strong password'}
                         className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
@@ -3534,8 +3580,13 @@ export function AdminCenterPage() {
                     </label>
                     <input
                       type="email"
+                      name="new_admin_contact_email"
+                      autoComplete="off"
                       value={newAdminEmail}
-                      onChange={(e) => setNewAdminEmail(e.target.value)}
+                      onChange={(e) => {
+                        setNewAdminEmail(e.target.value);
+                        if (createAdminError) setCreateAdminError('');
+                      }}
                       placeholder="admin@ictd.gov.bd"
                       className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
                     />

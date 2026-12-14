@@ -783,6 +783,35 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     return null;
   };
 
+  const parseJsonSafe = async <T,>(
+    resp: Response
+  ): Promise<{ parsed: T | null; isHtmlOrMissingApi: boolean }> => {
+    const raw = await resp.text().catch(() => '');
+    const trimmed = raw.trim();
+    const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+    const isHtmlResponse =
+      contentType.includes('text/html') ||
+      trimmed.startsWith('<!doctype') ||
+      trimmed.startsWith('<html') ||
+      trimmed.startsWith('<');
+    if (resp.status === 404 || resp.status === 405 || isHtmlResponse) {
+      return { parsed: null, isHtmlOrMissingApi: true };
+    }
+    if (!trimmed) {
+      return { parsed: null, isHtmlOrMissingApi: false };
+    }
+    try {
+      return { parsed: JSON.parse(trimmed) as T, isHtmlOrMissingApi: false };
+    } catch {
+      return { parsed: null, isHtmlOrMissingApi: false };
+    }
+  };
+
+  const getMissingApiMessage = () =>
+    language === 'bn'
+      ? 'সার্ভার API (/api) চালু নেই। Vercel-এ রিডিপ্লয় করে /api ফাংশন এবং SESSION_SECRET এনভায়রনমেন্ট ভেরিয়েবল নিশ্চিত করুন।'
+      : 'Backend API (/api) is unreachable on this host. Please redeploy with the /api serverless handler enabled.';
+
   const persistPortalOverride = async (sectionName: string, data: unknown, deletedIdsForSection?: string[]) => {
     const authHeader = await getAdminAuthHeader();
     if (!authHeader) return;
@@ -802,8 +831,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       handleUnauthorized();
     }
     if (!resp.ok) {
-      const errBody = (await resp.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errBody.error || 'Failed to save changes.');
+      const { parsed, isHtmlOrMissingApi } = await parseJsonSafe<{ error?: string }>(resp);
+      if (isHtmlOrMissingApi) {
+        throw new Error(getMissingApiMessage());
+      }
+      throw new Error(parsed?.error || 'Failed to save changes.');
     }
   };
 
@@ -824,9 +856,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (!resp.ok) return;
-      const body = (await resp.json()) as { files?: UploadedFileAsset[] };
-      if (Array.isArray(body.files)) {
-        setUploadedFiles(body.files);
+      const { parsed } = await parseJsonSafe<{ files?: UploadedFileAsset[] }>(resp);
+      if (parsed && Array.isArray(parsed.files)) {
+        setUploadedFiles(parsed.files);
       }
     } catch {
       // ignore non-fatal upload list errors
@@ -906,12 +938,17 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       },
       body: JSON.stringify({ fileName: file.name, base64Data }),
     });
-    const body = (await resp.json().catch(() => ({}))) as UploadedFileAsset & { error?: string };
+    const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<UploadedFileAsset & { error?: string }>(resp);
     if (resp.status === 401 && customAdminToken) {
       handleUnauthorized();
     }
-    if (!resp.ok || !body.url || !body.storedName) {
-      const msg = body.error || (language === 'bn' ? 'ফাইল আপলোড ব্যর্থ হয়েছে।' : 'File upload failed.');
+    if (isHtmlOrMissingApi) {
+      const msg = getMissingApiMessage();
+      showToast('error', msg);
+      throw new Error(msg);
+    }
+    if (!resp.ok || !body?.url || !body?.storedName) {
+      const msg = body?.error || (language === 'bn' ? 'ফাইল আপলোড ব্যর্থ হয়েছে।' : 'File upload failed.');
       showToast('error', msg);
       throw new Error(msg);
     }
@@ -944,12 +981,17 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       method: 'DELETE',
       headers: { Authorization: authHeader },
     });
-    const body = (await resp.json().catch(() => ({}))) as { error?: string };
+    const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<{ error?: string }>(resp);
     if (resp.status === 401 && customAdminToken) {
       handleUnauthorized();
     }
+    if (isHtmlOrMissingApi) {
+      const msg = getMissingApiMessage();
+      showToast('error', msg);
+      throw new Error(msg);
+    }
     if (!resp.ok) {
-      const msg = body.error || (language === 'bn' ? 'ফাইল মুছতে সমস্যা হয়েছে।' : 'Failed to delete file.');
+      const msg = body?.error || (language === 'bn' ? 'ফাইল মুছতে সমস্যা হয়েছে।' : 'Failed to delete file.');
       showToast('error', msg);
       throw new Error(msg);
     }
@@ -971,9 +1013,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (!resp.ok) return;
-      const body = (await resp.json()) as { accounts?: CredentialAdminAccount[] };
-      if (Array.isArray(body.accounts)) {
-        setCredentialAdmins(body.accounts);
+      const { parsed } = await parseJsonSafe<{ accounts?: CredentialAdminAccount[] }>(resp);
+      if (parsed && Array.isArray(parsed.accounts)) {
+        setCredentialAdmins(parsed.accounts);
       }
     } catch {
       // non-fatal if non-super-admin
@@ -1009,12 +1051,18 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       },
       body: JSON.stringify(payload),
     });
-    const body = (await resp.json().catch(() => ({}))) as { account?: CredentialAdminAccount; error?: string };
+    const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<{
+      account?: CredentialAdminAccount;
+      error?: string;
+    }>(resp);
     if (resp.status === 401 && customAdminToken) {
       handleUnauthorized();
     }
-    if (!resp.ok || !body.account) {
-      throw new Error(body.error || 'Unable to create admin account.');
+    if (isHtmlOrMissingApi) {
+      throw new Error(getMissingApiMessage());
+    }
+    if (!resp.ok || !body?.account) {
+      throw new Error(body?.error || 'Unable to create admin account.');
     }
     setCredentialAdmins((prev) => [body.account!, ...prev]);
     await writeAuditLog('CREATE_ADMIN_ACCOUNT', 'adminAccounts', body.account.uid, `username=${body.account.username},role=${body.account.role}`);
@@ -1048,12 +1096,18 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       },
       body: JSON.stringify(patch),
     });
-    const body = (await resp.json().catch(() => ({}))) as { account?: CredentialAdminAccount; error?: string };
+    const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<{
+      account?: CredentialAdminAccount;
+      error?: string;
+    }>(resp);
     if (resp.status === 401 && customAdminToken) {
       handleUnauthorized();
     }
-    if (!resp.ok || !body.account) {
-      throw new Error(body.error || 'Unable to update admin account.');
+    if (isHtmlOrMissingApi) {
+      throw new Error(getMissingApiMessage());
+    }
+    if (!resp.ok || !body?.account) {
+      throw new Error(body?.error || 'Unable to update admin account.');
     }
     setCredentialAdmins((prev) => prev.map((a) => (a.uid === id ? body.account! : a)));
     await writeAuditLog('UPDATE_ADMIN_ACCOUNT', 'adminAccounts', id, `role=${body.account.role},status=${body.account.status}`);
@@ -1069,12 +1123,15 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       method: 'DELETE',
       headers: { Authorization: authHeader },
     });
-    const body = (await resp.json().catch(() => ({}))) as { error?: string };
+    const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<{ error?: string }>(resp);
     if (resp.status === 401 && customAdminToken) {
       handleUnauthorized();
     }
+    if (isHtmlOrMissingApi) {
+      throw new Error(getMissingApiMessage());
+    }
     if (!resp.ok) {
-      throw new Error(body.error || 'Unable to delete admin account.');
+      throw new Error(body?.error || 'Unable to delete admin account.');
     }
     setCredentialAdmins((prev) => prev.filter((a) => a.uid !== id));
     await writeAuditLog('DELETE_ADMIN_ACCOUNT', 'adminAccounts', id);
@@ -1124,14 +1181,17 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     });
-    const body = (await resp.json().catch(() => ({}))) as {
+    const { parsed: body, isHtmlOrMissingApi } = await parseJsonSafe<{
       token?: string;
       admin?: CredentialAdminAccount;
       error?: string;
-    };
-    if (!resp.ok || !body.token || !body.admin) {
+    }>(resp);
+    if (isHtmlOrMissingApi) {
+      throw new Error(getMissingApiMessage());
+    }
+    if (!resp.ok || !body?.token || !body?.admin) {
       throw new Error(
-        body.error || (language === 'bn' ? 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' : 'Invalid username or password.')
+        body?.error || (language === 'bn' ? 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' : 'Invalid username or password.')
       );
     }
     if (auth.currentUser) {
